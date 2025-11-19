@@ -47,20 +47,21 @@ class ItemStore {
         allItems.insert(movedItem, at: toIndex)
     }
     
-    @objc func saveChanges() -> Bool {
+    @objc func saveChanges() throws {
         
         print("Saving items to: \(itemArchiveURL)")
-
+        
+        let encoder = PropertyListEncoder()
         do {
-                let encoder = PropertyListEncoder()
+                
                 let data = try encoder.encode(allItems)
                 try data.write(to: itemArchiveURL, options: [.atomic])
                     print("Saved all of the items")
-                    return true
-            } catch let encodingError {
-                print("Error encoding allItems: \(encodingError)")
-                
-                return false
+                    //return true
+            } catch {
+                print("Error encoding allItems: \(error)")
+                throw error
+                //return false
             }
 
         
@@ -77,11 +78,25 @@ class ItemStore {
             }
         
         let notificationCenter = NotificationCenter.default
-        notificationCenter.addObserver(self,
+        /*notificationCenter.addObserver(self,
                                        selector: #selector(saveChanges),
                                        name: UIScene.didEnterBackgroundNotification,
-                                       object: nil)
+                                       object: nil)*/
+        notificationCenter.addObserver(self,
+            selector: #selector(saveChangesWrapper),
+            name: UIScene.didEnterBackgroundNotification,
+            object: nil)
+
+        
     }
+    @objc func saveChangesWrapper() {
+        do {
+            try saveChanges()
+        } catch {
+            print("Error saving items in background: \(error)")
+        }
+    }
+
 
 
 }
